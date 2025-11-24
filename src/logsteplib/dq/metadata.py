@@ -1,4 +1,3 @@
-
 """
 SharePoint File Metadata Structure
 =======================
@@ -77,39 +76,63 @@ class SPFileMetadata:
     sheet: str = "Sheet1"
     row_count: Optional[int] = None
 
-    @classmethod
-    def from_dict(cls, d: Dict[str, Any]) -> "SPFileMetadata":
+    def from_dict(self, d: Dict[str, Any]) -> None:
         """
-        Create a SPFileMetadata instance from a dictionary.
+        Update the current SPFileMetadata instance with values from a dictionary.
 
-        Converts a dictionary with a stable structure (e.g., SharePoint metadata)
-        into a SPFileMetadata instance. Allows adding additional attributes such as
-        sheet name and number of rows.
+        This method iterates through the provided dictionary and updates the
+        attributes of the instance if they exist in the dataclass. Attributes
+        not present in the dictionary will retain their current values.
 
         Parameters
         ----------
         d : dict
-            Dictionary containing file metadata.
+            Dictionary containing metadata fields to update.
 
-        Returns
-        -------
-        SPFileMetadata
-            A populated SPFileMetadata instance.
+        Notes
+        -----
+        - Only attributes that already exist in the dataclass are updated.
+        - Existing values are preserved if the corresponding key is not in the
+        dictionary.
+        - This method does not return a new object; it modifies the current
+        instance in place.
         """
-        return cls(
-            alias=d.get("alias", "Unknown"),
-            # row_count=row_count,
-            id=d.get("id"),
-            name=d.get("name"),
-            extension=d.get("extension"),
-            size=d.get("size"),
-            path=d.get("path"),
-            web_url=d.get("web_url"),
-            created_date_time=str(d.get("created_date_time")) if d.get("created_date_time") else None,
-            last_modified_date_time=str(d.get("last_modified_date_time")) if d.get("last_modified_date_time") else None,
-            last_modified_by_name=d.get("last_modified_by_name"),
-            last_modified_by_email=d.get("last_modified_by_email"),
-        )
+        for key, value in d.items():
+            if hasattr(self, key):
+                setattr(self, key, value)
+
+    # @classmethod
+    # def from_dict(cls, d: Dict[str, Any]) -> "SPFileMetadata":
+    #     """
+    #     Create a SPFileMetadata instance from a dictionary.
+
+    #     Converts a dictionary with a stable structure (e.g., SharePoint metadata)
+    #     into a SPFileMetadata instance. Allows adding additional attributes.
+
+    #     Parameters
+    #     ----------
+    #     d : dict
+    #         Dictionary containing file metadata.
+
+    #     Returns
+    #     -------
+    #     SPFileMetadata
+    #         A populated SPFileMetadata instance.
+    #     """
+    #     return cls(
+    #         alias=d.get("alias", "Unknown"),
+    #         # row_count=row_count,
+    #         id=d.get("id"),
+    #         name=d.get("name"),
+    #         extension=d.get("extension"),
+    #         size=d.get("size"),
+    #         path=d.get("path"),
+    #         web_url=d.get("web_url"),
+    #         created_date_time=str(d.get("created_date_time")) if d.get("created_date_time") else None,
+    #         last_modified_date_time=str(d.get("last_modified_date_time")) if d.get("last_modified_date_time") else None,
+    #         last_modified_by_name=d.get("last_modified_by_name"),
+    #         last_modified_by_email=d.get("last_modified_by_email"),
+    #     )
 
     def to_json(self) -> str:
         """
