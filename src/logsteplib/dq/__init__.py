@@ -1,9 +1,9 @@
 from .exceptions import DQStatusCode
-from .metadata import DQMetadata
+from .metadata import SPFileMetadata
 from .writer import DQWriter
 
 __all__ = [
     "DQStatusCode",
-    "DQMetadata",
+    "SPFileMetadata",
     "DQWriter"
 ]

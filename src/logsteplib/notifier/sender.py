@@ -19,6 +19,7 @@ The module requires proper Microsoft Azure AD application registration with the 
 
 import base64
 import os
+from typing import Optional
 import requests
 
 
@@ -166,7 +167,7 @@ class EmailNotifier:
         """
         self._token = self._authenticate()
 
-    def send_email(self, recipients: list, subject: str, message: str, attachments: None | list = None) -> int:
+    def send_email(self, recipients: list, subject: str, message: str, attachments: Optional[list] = None) -> int:
         """
         Send an email using Microsoft Graph API.
 

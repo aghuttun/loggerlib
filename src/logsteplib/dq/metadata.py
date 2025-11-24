@@ -1,83 +1,128 @@
-"""
-Define data quality metadata structures for logging and future database
-persistence.
 
-This module provides a dataclass for encapsulating metadata related to data
-quality tracking, including file attributes, user information, processing
-status, and rejection reasons.
-Use this structure to support logging, auditing, and persistence of data
-quality events.
+"""
+SharePoint File Metadata Structure
+=======================
+
+This module defines a dataclass for encapsulating file metadata, including
+SharePoint attributes, sheet information, and optional row count. It supports
+logging, auditing, and persistence of file-related events.
 
 Classes
 -------
-DQMetadata
-    Represent metadata for data quality tracking, including file and user
-    details.
-
-Examples
---------
-Create a DQMetadata instance and convert it to JSON:
-
-    metadata = DQMetadata(
-        target="my_table",
-        key="123",
-        input_file_name="input.csv",
-        file_name="output.csv",
-        user_name="jdoe",
-        user_email="jdoe@example.com",
-        modify_date="2025-10-30",
-        file_size="1024",
-        file_row_count="100",
-        status="SUCCESS"
-    )
-    json_str = metadata.to_json()
+SPFileMetadata
+    Represents metadata for files, including additional attributes such as
+    sheet name and number of rows.
 """
 
 from dataclasses import dataclass, asdict
-from typing import Optional
+from typing import Optional, Dict, Any
 import json
 
 
 @dataclass
-class DQMetadata:
+class SPFileMetadata:
     """
-    Serialize the metadata instance to a JSON-formatted string.
+    Metadata for report files.
 
-    Convert all metadata fields into a human-readable JSON string for logging,
-    transmission, or storage.
+    This dataclass stores file-related metadata, including attributes retrieved
+    from SharePoint and additional fields required for processing.
 
-    Returns
-    -------
-    str
-        JSON representation of the metadata.
+    Attributes
+    ----------
+    alias : str
+        Alias or expected filename for the file. Defaults to "Unknown".
+
+    id : str, optional
+        Unique identifier of the file.
+    name : str, optional
+        Actual name of the file.
+    extension : str, optional
+        File extension (e.g., 'xlsx').
+    size : int, optional
+        Size of the file in bytes.
+    path : str, optional
+        Path or folder where the file is located.
+    web_url : str, optional
+        SharePoint web URL for accessing the file.
+    created_date_time : str, optional
+        Creation timestamp of the file.
+    last_modified_date_time : str, optional
+        Last modification timestamp of the file.
+    last_modified_by_name : str, optional
+        Name of the user who last modified the file.
+    last_modified_by_email : str, optional
+        Email of the user who last modified the file.
+
+    sheet : str
+        Name of the sheet in the Excel file. Defaults to "Sheet1".
+    row_count : int, optional
+        Number of rows in the file, if known.
     """
+    # Main fields
+    alias: str = "Unknown"
 
-    target: str
-    key: str
-    input_file_name: str
-    file_name: str
-    user_name: str
-    user_email: str
-    modify_date: str  # Consider using datetime for stricter typing
-    file_size: str  # Consider using int for stricter typing
-    file_row_count: str  # Consider using int for stricter typing
-    status: str
-    rejection_reason: Optional[str] = None
-    file_web_url: Optional[str] = None
+    # Dictionary fields
+    id: Optional[str] = None
+    name: Optional[str] = None
+    extension: Optional[str] = None
+    size: Optional[int] = None
+    path: Optional[str] = None
+    web_url: Optional[str] = None
+    created_date_time: Optional[str] = None
+    last_modified_date_time: Optional[str] = None
+    last_modified_by_name: Optional[str] = None
+    last_modified_by_email: Optional[str] = None
+
+    # Additional fields
+    sheet: str = "Sheet1"
+    row_count: Optional[int] = None
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "SPFileMetadata":
+        """
+        Create a SPFileMetadata instance from a dictionary.
+
+        Converts a dictionary with a stable structure (e.g., SharePoint metadata)
+        into a SPFileMetadata instance. Allows adding additional attributes such as
+        sheet name and number of rows.
+
+        Parameters
+        ----------
+        d : dict
+            Dictionary containing file metadata.
+
+        Returns
+        -------
+        SPFileMetadata
+            A populated SPFileMetadata instance.
+        """
+        return cls(
+            alias=d.get("alias", "Unknown"),
+            # row_count=row_count,
+            id=d.get("id"),
+            name=d.get("name"),
+            extension=d.get("extension"),
+            size=d.get("size"),
+            path=d.get("path"),
+            web_url=d.get("web_url"),
+            created_date_time=str(d.get("created_date_time")) if d.get("created_date_time") else None,
+            last_modified_date_time=str(d.get("last_modified_date_time")) if d.get("last_modified_date_time") else None,
+            last_modified_by_name=d.get("last_modified_by_name"),
+            last_modified_by_email=d.get("last_modified_by_email"),
+        )
 
     def to_json(self) -> str:
         """
-        Convert the metadata instance to a JSON-formatted string.
+        Convert the FileMetadata instance to a JSON-formatted string.
 
-        Serialize all metadata fields into a human-readable JSON string for
-        logging, transmission, or storage.
+        Serializes all attributes into a human-readable JSON string for logging,
+        transmission, or storage.
 
         Returns
         -------
         str
-            JSON representation of the metadata.
+            JSON representation of the FileMetadata instance.
         """
         return json.dumps(asdict(self), ensure_ascii=False, indent=2)
-
 
 # eof

@@ -8,7 +8,9 @@
 
 ## Package Description
 
-Package containing a standard format for the logging module.
+A library providing a standardised format for the logging module. This package
+is designed to be used within the Databricks platform, where PySpark is already
+available and does not need to be installed as an additional dependency.
 
 ## Usage
 
@@ -73,33 +75,39 @@ Status Code Table
 | InvalidDateFormat          | DQ FAIL: INVALID DATE FORMAT            |
 
 ```python
-from logsteplib.dq import DQWriter
-from logsteplib.dq import DQMetadata
+from metadata import SPFileMetadata
+from writer import DQWriter
 
-# Init DQWriter
-monitoring_table = "workspace.default.sharepoint_uploader_monitoring_logs"
-dq_writer = DQWriter(table_name=monitoring_table)
+# Simulated SharePoint metadata for a Customer report
+meta_dict = {
+    "alias": "Customer_Report.xlsx",
+    "name": "Customer_Report.xlsx",
+    "size": 204800,
+    "path": "/SharePoint/Customers",
+    "web_url": "https://contoso.sharepoint.com/sites/customers/Customer_Report.xlsx",
+    "last_modified_date_time": "2025-11-24T10:30:00Z",
+    "last_modified_by_name": "Peter Parker",
+    "last_modified_by_email": "peter.parker@contoso.com",
+    "id": "file_987"
+}
 
-```python
-# Create a DQMetadata instance containing metadata about a processed file
-# This metadata can be used for logging, auditing, or writing to a lakehouse table
-metadata = DQMetadata(
-    target="my_folder/my_system",
-    key="customer_20251031",
-    input_file_name="raw_customers.csv",
-    file_name="clean_customers.csv",
-    user_name="Parker, Peter",
-    user_email="peter.parker@example.com",
-    modify_date="2025-11-02",
-    file_size="204800",
-    file_row_count="15000",
-    status="FAIL",
-    rejection_reason=DQStatusCode.get_description("SchemaMismatch"),
-    file_web_url="https://lakehouse.company.com/files/clean_customers.parquet"
-)
+# Init metadata object
+metadata = SPFileMetadata(alias="My_File.xlsx", sheet="Customers")
 
-# Write the metadata (DQMetadata) to the lakehouse monitoring table
+# Build the metadata object
+metadata = SPFileMetadata.from_dict(meta_dict)
+
+# Add the row_count (number of rows in the file)
+metadata.row_count = 1500
+
+# Initialise the writer with the existing STRING-only Delta table
+dq_writer = DQWriter(table_name="workspace.default.sharepoint_uploader_monitoring_logs")
+
+# Success case (no rejection reason -> status = SUCCESS)
 dq_writer.write_metadata(metadata=metadata)
+
+# Failure case (rejection reason provided -> status = FAIL)
+dq_writer.write_metadata(metadata=metadata, reason="DQ FAIL: EMPTY FILE")
 ```
 
 ### Email Notifications

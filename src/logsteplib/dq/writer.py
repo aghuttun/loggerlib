@@ -1,31 +1,37 @@
 """
 Perform data quality metadata management for Delta tables.
 
-This module provides the DQ class for writing data quality metadata to a specified Delta table.
-It defines a schema for metadata, converts metadata objects to Spark DataFrames, and persists them.
+This module provides the DQ class for writing data quality metadata to a
+specified Delta table.
+It defines a schema for metadata, converts metadata objects to Spark
+DataFrames, and persists them.
 
 Classes
 -------
-DQ
+DQWriter
     Manage and write data quality metadata to a Delta table.
 
 Notes
 -----
-- The metadata schema includes fields such as target, key, file information, user details, and status.
+- The metadata schema includes fields such as target, key, file information,
+user details, and status.
 - The write_metadata method append to existing data in the target Delta table.
 """
-from .metadata import DQMetadata
+from .metadata import SPFileMetadata
 from pyspark.sql import SparkSession
 from pyspark.sql.types import StructType, StructField, StringType
 from pyspark.sql import Row
+from typing import Optional
 
 
 class DQWriter:
     """
     Manage and write data quality metadata to a Delta table.
 
-    This class provides methods to persist data quality metadata in a specified Delta table.
-    It defines a schema for the metadata, converts metadata objects to Spark DataFrames, and writes them to the table.
+    This class provides methods to persist data quality metadata in a specified
+    Delta table.
+    It defines a schema for the metadata, converts metadata objects to Spark
+    DataFrames, and writes them to the table.
 
     Parameters
     ----------
@@ -35,11 +41,13 @@ class DQWriter:
     Methods
     -------
     write_metadata(metadata)
-        Write the provided DQMetadata object to the Delta table, overwriting existing data.
+        Write the provided SPFileMetadata object to the Delta table, append to
+        existing data.
 
     Notes
     -----
-    The metadata schema includes fields such as target, key, file information, user details, and status.
+    The metadata schema includes fields such as target, key, file information,
+    user details, and status.
     """
     def __init__(self, table_name: str):
         """
@@ -54,17 +62,19 @@ class DQWriter:
         self.table_name = table_name
         self.spark = SparkSession.builder.getOrCreate()
 
-    def write_metadata(self, metadata: DQMetadata):
+    def write_metadata(self, metadata: SPFileMetadata, reason: Optional[str] = None) -> None:
         """
-        Write data quality metadata to the Delta table, overwriting existing data.
+        Write data quality metadata to the table, append to existing data.
 
-        Convert the provided DQMetadata object to a Spark DataFrame using the defined schema,
-        and persist it to the specified Delta table.
+        Convert the provided SPFileMetadata object to a Spark DataFrame using
+        the defined schema, and persist it to the specified Delta table.
 
         Parameters
         ----------
-        metadata : DQMetadata
-            Data quality metadata object to be written to the Delta table.
+        metadata : SPFileMetadata
+            File metadata object to be written to the Delta table.
+        reason : str | None, optional
+            Reason for rejection.
 
         Returns
         -------
@@ -72,7 +82,8 @@ class DQWriter:
 
         Notes
         -----
-        The metadata schema includes fields such as target, key, file information, user details, and status.
+        The metadata schema includes fields such as target, key, file
+        information, user details, and status.
         """
         # Define schema
         # target: folder
@@ -96,8 +107,31 @@ class DQWriter:
             ]
         )
 
+        # Compose Key
+        key = f"{metadata.name}_{metadata.last_modified_by_email or ''}".strip("_")
+
+        # Status
+        status = "FAIL" if reason else "SUCCESS"
+
+        # Map dataclass fields to schema
+        mapped_data = {
+            "target": metadata.path or "",
+            "key": key or "",
+            "input_file_name": metadata.name or "",
+            "file_name": metadata.alias or "",
+            "user_name": metadata.last_modified_by_name or "",
+            "user_email": metadata.last_modified_by_email or "",
+            "modify_date": metadata.last_modified_date_time or "",
+            "file_size": str(metadata.size or 0),
+            "file_row_count": str(metadata.row_count or 0),
+            "status": status,
+            "rejection_reason": reason,  # reason mapped to rejection_reason
+            "file_web_url": metadata.web_url or ""
+        }
+
         # Convert metadata to Row
-        row = Row(**metadata.__dict__)
+        # row = Row(**metadata.__dict__)
+        row = Row(**mapped_data)
 
         # Create Spark DataFrame
         spark_df = self.spark.createDataFrame([row], schema=schema)
