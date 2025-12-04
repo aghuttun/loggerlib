@@ -95,7 +95,7 @@ meta_dict = {
 metadata = SPFileMetadata(alias="My_File.xlsx", sheet="Customers")
 
 # Build the metadata object (meta_dict -> metadata)
-metadata = SPFileMetadata.from_dict(meta_dict)
+metadata = SPFileMetadata.from_dict(d=meta_dict)
 
 # Add the row_count (number of rows in the file)
 metadata.row_count = 1500
