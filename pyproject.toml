@@ -4,14 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "logsteplib"
-version = "0.0.21"
+version = "0.0.22"
 requires-python = ">=3.10"
-description = "A library providing a standardised format for logging and data quality tracking in lakehouse environments. Designed for use within Databricks, where PySpark is already available."
+description = "A library providing a standardised format for logging."
 readme = "README.md"
 authors = [{ name = "Paulo Portela", email = "portela.paulo@gmail.com" }]
 maintainers = [{ name = "Paulo Portela", email = "portela.paulo@gmail.com" }]
 license = "BSD-3-Clause"
-keywords = ["Logging", "Log", "Python", "Configuration", "Lakehouse", "DataBricks"]
+keywords = [
+    "Logging",
+    "Log",
+    "Python",
+    "Configuration",
+    "Lakehouse",
+    "DataBricks",
+]
 classifiers = [
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -25,15 +32,10 @@ classifiers = [
     "Operating System :: MacOS",
     "Operating System :: MacOS :: MacOS X",
 ]
-dependencies = ["requests"]
+dependencies = []
 
 [project.optional-dependencies]
 dev = ["twine", "build"]
-spark = ["pyspark>=3.5.0"]
-
-[tool.setuptools]
-packages = ["logsteplib", "logsteplib.dq", "logsteplib.streamer", "logsteplib.notifier"]
-package-dir = { "" = "src" }
 
 [project.urls]
 Homepage = "https://github.com/aghuttun/logsteplib"
